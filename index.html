@@ -1,1 +1,194 @@
 テスト
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>馬ジャンプゲーム（敵あり）</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(#87CEEB, #ffffff);
+        font-family: sans-serif;
+        text-align: center;
+    }
+
+    #game {
+        position: relative;
+        width: 100vw;
+        height: 300px;
+        border-bottom: 4px solid #333;
+        overflow: hidden;
+    }
+
+    #horse {
+        position: absolute;
+        bottom: 0;
+        left: 100px;
+        width: 60px;
+        height: 60px;
+    }
+
+    #horse::after {
+        content: "🐎";
+        font-size: 40px;
+        position: absolute;
+    }
+
+    .obstacle {
+        position: absolute;
+        bottom: 0;
+        width: 20px;
+        height: 50px;
+        background: green;
+    }
+
+    .enemy {
+        position: absolute;
+        bottom: 0;
+        width: 60px;
+        height: 60px;
+    }
+
+    .enemy::after {
+        content: "🐴";
+        font-size: 40px;
+        position: absolute;
+    }
+
+    #score {
+        font-size: 24px;
+        margin-top: 10px;
+    }
+
+    #gameover {
+        position: absolute;
+        top: 40%;
+        width: 100%;
+        font-size: 32px;
+        display: none;
+    }
+</style>
+</head>
+<body>
+
+<h1>🐎 馬ジャンプゲーム（敵あり）</h1>
+<div id="game">
+    <div id="horse"></div>
+    <div id="gameover">ゲームオーバー！<br>リロードで再スタート</div>
+</div>
+<div id="score">スコア: 0</div>
+
+<script>
+const horse = document.getElementById("horse");
+const game = document.getElementById("game");
+const scoreDisplay = document.getElementById("score");
+const gameoverText = document.getElementById("gameover");
+
+let jumping = false;
+let velocity = 0;
+let gravity = 1.2;
+let position = 0;
+
+let obstacles = [];
+let enemies = [];
+let gameSpeed = 5;
+let score = 0;
+let gameOver = false;
+
+// ジャンプ
+document.addEventListener("keydown", e => {
+    if (e.code === "Space" && !jumping) {
+        jumping = true;
+        velocity = 18;
+    }
+});
+
+// メインループ
+function update() {
+    if (gameOver) return;
+
+    velocity -= gravity;
+    position += velocity;
+
+    if (position <= 0) {
+        position = 0;
+        jumping = false;
+    }
+
+    horse.style.bottom = position + "px";
+
+    // 障害物生成
+    if (Math.random() < 0.02) {
+        const obstacle = document.createElement("div");
+        obstacle.classList.add("obstacle");
+        obstacle.style.left = "100vw";
+        game.appendChild(obstacle);
+        obstacles.push(obstacle);
+    }
+
+    // 敵生成
+    if (Math.random() < 0.015) {
+        const enemy = document.createElement("div");
+        enemy.classList.add("enemy");
+        enemy.style.left = "100vw";
+        game.appendChild(enemy);
+        enemies.push(enemy);
+    }
+
+    // 障害物処理
+    obstacles.forEach((obs, index) => {
+        let left = parseInt(obs.style.left);
+        left -= gameSpeed;
+        obs.style.left = left + "px";
+
+        if (left < 160 && left > 80 && position < 40) {
+            gameOver = true;
+        }
+
+        if (left < -20) {
+            obs.remove();
+            obstacles.splice(index, 1);
+            score++;
+        }
+    });
+
+    // 敵処理
+    enemies.forEach((enemy, index) => {
+        let left = parseInt(enemy.style.left);
+        left -= gameSpeed + 1;
+        enemy.style.left = left + "px";
+
+        // 当たり判定（少し厳しめ）
+        if (left < 150 && left > 70 && position < 50) {
+            gameOver = true;
+        }
+
+        if (left < -60) {
+            enemy.remove();
+            enemies.splice(index, 1);
+            score += 2; // 敵は高得点
+        }
+    });
+
+    // スコア更新
+    scoreDisplay.textContent = "スコア: " + score;
+
+    // スピードアップ
+    if (score % 10 === 0) {
+        gameSpeed += 0.002;
+    }
+
+    if (gameOver) {
+        gameoverText.style.display = "block";
+        return;
+    }
+
+    requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
